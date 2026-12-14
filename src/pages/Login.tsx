@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/providers/AuthProvider";
-import { Loader2, LogIn, Lock, Mail } from "lucide-react";
+import { Loader2, LogIn, Lock, Mail, Eye, EyeOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const submittingRef = useRef(false);
   const { signIn, user, loading } = useAuth();
@@ -120,14 +121,23 @@ export default function Login() {
                 <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="password"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isLoading}
-                  className="pl-9"
+                  className="pl-9 pr-10"
                   autoComplete="current-password"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Ocultar senha" : "Visualizar senha"}
+                  onClick={() => setShowPassword((visible) => !visible)}
+                  disabled={isLoading}
+                  className="absolute right-3 top-3 text-muted-foreground hover:text-foreground disabled:opacity-50"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
               </div>
             </div>
 

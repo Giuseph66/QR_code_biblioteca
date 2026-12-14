@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
+import { SessionDateFilter } from "@/components/SessionDateFilter";
 import {
   Select,
   SelectContent,
@@ -23,7 +24,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Calendar, DollarSign, Trash2, ArrowUpDown } from "lucide-react";
+import { ArrowLeft, Calendar, DollarSign, Trash2, ArrowUpDown, ChevronsLeft, ChevronLeft, ChevronRight, ChevronsRight } from "lucide-react";
 import { formatCurrency } from "@/utils/pixGenerator";
 import { toast } from "@/hooks/use-toast";
 
@@ -41,6 +42,10 @@ export default function Dashboard() {
   const [sessions, setSessions] = useState<SessionData[]>([]);
   const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<SortOption>("date-desc");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [pageSize, setPageSize] = useState(15);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     loadSessions();
@@ -146,7 +151,14 @@ export default function Dashboard() {
     }
   };
 
-  const sortedSessions = [...sessions].sort((a, b) => {
+  const filteredSessions = sessions.filter((session) => {
+    const sessionDate = new Date(session.created_at);
+    if (startDate && sessionDate < new Date(`${startDate}T00:00:00`)) return false;
+    if (endDate && sessionDate > new Date(`${endDate}T23:59:59.999`)) return false;
+    return true;
+  });
+
+  const sortedSessions = [...filteredSessions].sort((a, b) => {
     switch (sortBy) {
       case "date-desc":
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
@@ -164,49 +176,71 @@ export default function Dashboard() {
         return 0;
     }
   });
+  const totalPages = Math.max(1, Math.ceil(sortedSessions.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const visibleSessions = sortedSessions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [startDate, endDate, pageSize, sortBy]);
 
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
         <div className="flex-1 flex flex-col">
-          <header className="h-14 border-b flex items-center px-4 gap-4">
-            <SidebarTrigger />
-            <div className="flex items-center gap-4 flex-1">
-              <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
+          <header className="border-b bg-card/50 px-4 py-3 md:px-8">
+            <div className="flex w-full items-center gap-2.5">
+              <SidebarTrigger className="h-11 w-11 md:hidden" />
+              <Button variant="ghost" size="icon" aria-label="Voltar ao início" onClick={() => navigate("/")}>
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <div className="flex-1">
-                <h1 className="text-xl font-bold"><span>Painel de Sessões</span></h1>
-                <p className="text-xs text-muted-foreground">
-                  <span>Histórico e movimentações</span>
-                </p>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-xl font-bold tracking-tight md:text-2xl">Painel de sessões</h1>
+                <p className="mt-0.5 text-xs text-muted-foreground md:text-sm">Acompanhe sessões, movimentações e valores recebidos.</p>
               </div>
+              {!loading && <div className="hidden rounded-lg border bg-background px-3 py-1.5 text-right sm:block">
+                <p className="text-lg font-semibold leading-none">{sessions.length}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">sessões iniciadas</p>
+              </div>}
             </div>
           </header>
 
-          <main className="flex-1 p-6">
-            <div className="max-w-7xl mx-auto space-y-6">
+          <main className="w-full flex-1 p-4 md:p-8">
+            <div className="w-full space-y-6">
               {!loading && sessions.length > 0 && (
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 flex-1">
-                    <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Ordenar por:</span>
+                <Card className="p-4 md:p-5">
+                  <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                    <div className="min-w-0 space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Refinar resultados</p>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+                        <div className="w-full min-w-0 space-y-1.5 sm:w-[220px]">
+                          <label className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                            <ArrowUpDown className="h-3.5 w-3.5" /> Ordenar sessões
+                          </label>
+                          <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="date-desc"><span>Data (mais recente)</span></SelectItem>
+                              <SelectItem value="date-asc"><span>Data (mais antiga)</span></SelectItem>
+                              <SelectItem value="transactions-desc"><span>Quantidade (maior)</span></SelectItem>
+                              <SelectItem value="transactions-asc"><span>Quantidade (menor)</span></SelectItem>
+                              <SelectItem value="amount-desc"><span>Valor (maior)</span></SelectItem>
+                              <SelectItem value="amount-asc"><span>Valor (menor)</span></SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="w-full min-w-0 space-y-1.5 sm:w-auto sm:min-w-[220px]">
+                          <span className="block text-xs font-medium text-muted-foreground">Filtrar por período</span>
+                          <SessionDateFilter startDate={startDate} endDate={endDate} onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
+                        </div>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground">{sortedSessions.length} {sortedSessions.length === 1 ? "resultado" : "resultados"}</p>
                   </div>
-                  <Select value={sortBy} onValueChange={(value) => setSortBy(value as SortOption)}>
-                    <SelectTrigger className="w-[200px]">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="date-desc"><span>Data (mais recente)</span></SelectItem>
-                      <SelectItem value="date-asc"><span>Data (mais antiga)</span></SelectItem>
-                      <SelectItem value="transactions-desc"><span>Quantidade (maior)</span></SelectItem>
-                      <SelectItem value="transactions-asc"><span>Quantidade (menor)</span></SelectItem>
-                      <SelectItem value="amount-desc"><span>Valor (maior)</span></SelectItem>
-                      <SelectItem value="amount-asc"><span>Valor (menor)</span></SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+                </Card>
               )}
 
               {loading ? (
@@ -220,8 +254,11 @@ export default function Dashboard() {
                   </p>
                 </Card>
               ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                  {sortedSessions.map((session) => (
+                <>
+                {sortedSessions.length === 0 ? (
+                  <Card className="p-8 text-center"><p className="text-muted-foreground">Nenhuma sessão encontrada neste período</p></Card>
+                ) : <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {visibleSessions.map((session) => (
                     <Card
                       key={session.id}
                       className="p-6 space-y-4 hover:shadow-lg transition-shadow cursor-pointer group relative"
@@ -291,7 +328,28 @@ export default function Dashboard() {
                       </div>
                     </Card>
                   ))}
-                </div>
+                </div>}
+                {sortedSessions.length > 0 && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                    <span className="text-sm text-muted-foreground">{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, sortedSessions.length)} de {sortedSessions.length}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm text-muted-foreground">Por página</span>
+                      <Select value={String(pageSize)} onValueChange={(value) => setPageSize(Number(value))}>
+                        <SelectTrigger className="w-[90px]"><SelectValue /></SelectTrigger>
+                        <SelectContent>{[15, 30, 50, 100, 150, 200].map((size) => <SelectItem key={size} value={String(size)}>{size}</SelectItem>)}</SelectContent>
+                      </Select>
+                      <Button variant="outline" size="icon" aria-label="Primeira página" disabled={currentPage === 1} onClick={() => setPage(1)}><ChevronsLeft className="h-4 w-4" /></Button>
+                      <Button variant="outline" size="icon" aria-label="Página anterior" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+                      <label className="flex items-center gap-1 text-sm">Página
+                        <input aria-label="Número da página" type="number" min={1} max={totalPages} value={currentPage} onChange={(event) => setPage(Math.min(totalPages, Math.max(1, Number(event.target.value) || 1)))} className="h-9 w-16 rounded-md border bg-background px-2 text-center" />
+                        / {totalPages}
+                      </label>
+                      <Button variant="outline" size="icon" aria-label="Próxima página" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}><ChevronRight className="h-4 w-4" /></Button>
+                      <Button variant="outline" size="icon" aria-label="Última página" disabled={currentPage === totalPages} onClick={() => setPage(totalPages)}><ChevronsRight className="h-4 w-4" /></Button>
+                    </div>
+                  </div>
+                )}
+                </>
               )}
             </div>
           </main>

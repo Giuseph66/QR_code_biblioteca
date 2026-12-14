@@ -218,7 +218,8 @@ Sidebar.displayName = "Sidebar";
 
 const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.ComponentProps<typeof Button>>(
   ({ className, onClick, ...props }, ref) => {
-    const { toggleSidebar } = useSidebar();
+    const { toggleSidebar, state, openMobile, isMobile } = useSidebar();
+    const isExpanded = isMobile ? openMobile : state === "expanded";
 
     return (
       <Button
@@ -232,6 +233,9 @@ const SidebarTrigger = React.forwardRef<React.ElementRef<typeof Button>, React.C
           toggleSidebar();
         }}
         {...props}
+        aria-label={isExpanded ? "Recolher menu lateral" : "Expandir menu lateral"}
+        aria-expanded={isExpanded}
+        title={isExpanded ? "Recolher menu lateral" : "Expandir menu lateral"}
       >
         <PanelLeft />
         <span className="sr-only">Toggle Sidebar</span>

@@ -1,4 +1,4 @@
-import { Home, History, Settings, Sun, Moon, LayoutDashboard, LogOut } from "lucide-react";
+import { Home, History, Settings, Sun, Moon, LayoutDashboard, LogOut, FileText } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
 import { useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import { useTheme } from "@/providers/ThemeProvider";
@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 
 import {
   Sidebar,
+  SidebarHeader,
+  SidebarTrigger,
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -33,6 +34,7 @@ export function AppSidebar() {
   const items = [
     { title: "Início", url: "/", icon: Home },
     { title: "Painel", url: "/dashboard", icon: LayoutDashboard },
+    { title: "Relatórios", url: "/reports", icon: FileText },
   ];
 
   if (sessionId) {
@@ -59,9 +61,12 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
+      <SidebarHeader className="flex-row items-center gap-2 border-b px-2 py-2.5">
+        <SidebarTrigger className="h-9 w-9 shrink-0" />
+        <span className="text-sm font-semibold group-data-[collapsible=icon]:hidden">Menu</span>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel><span>Menu</span></SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {items.map((item) => (

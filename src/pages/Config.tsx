@@ -62,7 +62,7 @@ export default function Config() {
     const effectiveIsGlobal = isGlobal || globalParam;
 
     if (!sessionId && !effectiveIsGlobal) {
-      navigate("/");
+      navigate("/dashboard");
       return;
     }
     loadConfig();
@@ -523,6 +523,10 @@ export default function Config() {
     setThemeColors(prev => ({ ...prev, [key]: hslValue }));
   };
 
+  const returnToSessionOrDashboard = () => {
+    navigate(sessionId ? `/session/${sessionId}?mode=pc` : "/dashboard");
+  };
+
   if (!sessionId && !isGlobal) {
     return null;
   }
@@ -544,11 +548,11 @@ export default function Config() {
           </div>
           <Button
             variant="outline"
-            onClick={() => setIsGlobal(!isGlobal)}
+            onClick={() => isGlobal ? returnToSessionOrDashboard() : setIsGlobal(true)}
             className="flex items-center gap-2"
           >
             <Globe className="h-4 w-4" />
-            <span>{isGlobal ? "Voltar para Sessão" : "Configuração Global"}</span>
+            <span>{isGlobal ? (sessionId ? "Voltar para Sessão" : "Voltar para Painel") : "Configuração Global"}</span>
           </Button>
         </div>
 
@@ -943,13 +947,13 @@ export default function Config() {
         </Tabs>
 
         {!isGlobal && (
-          <Button variant="outline" onClick={() => navigate(`/session/${sessionId}?mode=pc`)}>
+          <Button variant="outline" onClick={returnToSessionOrDashboard}>
             <span>Voltar para Sessão</span>
           </Button>
         )}
         {isGlobal && (
-          <Button variant="outline" onClick={() => navigate("/")}>
-            <span>Voltar para Início</span>
+          <Button variant="outline" onClick={returnToSessionOrDashboard}>
+            <span>{sessionId ? "Voltar para Sessão" : "Voltar para Painel"}</span>
           </Button>
         )}
       </div>

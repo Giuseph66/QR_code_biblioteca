@@ -329,7 +329,7 @@ export default function Session() {
         <AppSidebar />
         <div className="flex-1 flex flex-col">
           <header className="h-14 border-b flex items-center px-4 gap-4">
-            <SidebarTrigger />
+            <SidebarTrigger className="h-11 w-11 md:hidden" />
             <div className="flex items-center gap-4 flex-1">
               <Button variant="ghost" size="icon" onClick={() => navigate("/")}>
                 <ArrowLeft className="h-5 w-5" />
