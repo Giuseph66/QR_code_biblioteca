@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { format, parseISO, startOfDay, endOfDay, subDays, startOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, ChevronDown, RotateCcw } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, RotateCcw } from "lucide-react";
 import type { DateRange } from "react-day-picker";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 interface SessionDateFilterProps {
@@ -14,12 +15,29 @@ interface SessionDateFilterProps {
 }
 
 const toDateInput = (date: Date) => format(date, "yyyy-MM-dd");
+const YEAR_OPTIONS_START = 2000;
+const monthOptions = Array.from({ length: 12 }, (_, month) => ({
+  value: String(month),
+  label: format(new Date(2024, month, 1), "LLLL", { locale: ptBR }),
+}));
 
 export function SessionDateFilter({ startDate, endDate, onChange }: SessionDateFilterProps) {
   const [open, setOpen] = useState(false);
   const selectedRange: DateRange | undefined = startDate
     ? { from: parseISO(startDate), to: endDate ? parseISO(endDate) : undefined }
     : undefined;
+  const [visibleMonth, setVisibleMonth] = useState(() => startOfMonth(selectedRange?.from ?? new Date()));
+  const [isChoosingMonthYear, setIsChoosingMonthYear] = useState(false);
+  const [yearInput, setYearInput] = useState(String(visibleMonth.getFullYear()));
+  const currentYear = new Date().getFullYear();
+
+  useEffect(() => {
+    setVisibleMonth(startOfMonth(startDate ? parseISO(startDate) : new Date()));
+  }, [startDate]);
+
+  useEffect(() => {
+    setYearInput(String(visibleMonth.getFullYear()));
+  }, [visibleMonth]);
 
   const applyPreset = (start: Date, end = new Date()) => {
     onChange(toDateInput(start), toDateInput(end));
@@ -56,20 +74,112 @@ export function SessionDateFilter({ startDate, endDate, onChange }: SessionDateF
             </Button>
           </div>
           <div className="p-2">
-            <p className="px-2 pt-2 text-sm font-medium">Escolha um intervalo</p>
-            <p className="px-2 text-xs text-muted-foreground">Selecione a data inicial e a final.</p>
-            <Calendar
-              mode="range"
-              captionLayout="dropdown-buttons"
-              fromYear={1900}
-              toYear={new Date().getFullYear()}
-              selected={selectedRange}
-              onSelect={(range) => onChange(range?.from ? toDateInput(range.from) : "", range?.to ? toDateInput(range.to) : "")}
-              numberOfMonths={1}
-              defaultMonth={selectedRange?.from}
-              disabled={{ after: endOfDay(new Date()) }}
-              initialFocus
-            />
+            <div className="flex items-center gap-1.5 px-1 pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Mês anterior"
+                className="h-9 w-9 shrink-0"
+                disabled={visibleMonth <= new Date(YEAR_OPTIONS_START, 0, 1)}
+                onClick={() => setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                aria-label="Selecionar mês e ano"
+                aria-expanded={isChoosingMonthYear}
+                aria-controls="session-date-month-year-picker"
+                className="h-10 min-w-0 flex-1 justify-center gap-2 px-2 font-semibold capitalize"
+                onClick={() => setIsChoosingMonthYear((choosing) => !choosing)}
+              >
+                {format(visibleMonth, "LLLL yyyy", { locale: ptBR })}
+                <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${isChoosingMonthYear ? "rotate-180" : ""}`} />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label="Próximo mês"
+                className="h-9 w-9 shrink-0"
+                disabled={visibleMonth >= startOfMonth(new Date())}
+                onClick={() => setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+            {isChoosingMonthYear ? (
+              <div id="session-date-month-year-picker" className="space-y-3 px-2 pb-2 pt-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Escolha mês e ano</p>
+                    <p className="text-xs text-muted-foreground">Digite o ano e toque no mês.</p>
+                  </div>
+                  <Input
+                    aria-label="Ano do calendário"
+                    type="number"
+                    inputMode="numeric"
+                    min={YEAR_OPTIONS_START}
+                    max={currentYear}
+                    value={yearInput}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setYearInput(value);
+                      if (/^\d{4}$/.test(value)) {
+                        const year = Number(value);
+                        if (year >= YEAR_OPTIONS_START && year <= currentYear) {
+                          setVisibleMonth((month) => new Date(year, month.getMonth(), 1));
+                        }
+                      }
+                    }}
+                    onBlur={() => {
+                      const year = Number(yearInput);
+                      if (!/^\d{4}$/.test(yearInput) || year < YEAR_OPTIONS_START || year > currentYear) {
+                        setYearInput(String(visibleMonth.getFullYear()));
+                      }
+                    }}
+                    className="h-11 w-24 text-center text-base font-semibold"
+                  />
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {monthOptions.map((month) => {
+                    const isSelectedMonth = visibleMonth.getMonth() === Number(month.value);
+                    return (
+                      <Button
+                        key={month.value}
+                        type="button"
+                        variant={isSelectedMonth ? "secondary" : "outline"}
+                        aria-pressed={isSelectedMonth}
+                        className="h-11 capitalize"
+                        onClick={() => {
+                          setVisibleMonth((current) => new Date(current.getFullYear(), Number(month.value), 1));
+                          setIsChoosingMonthYear(false);
+                        }}
+                      >
+                        {month.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="px-2 pt-2 text-xs text-muted-foreground">Escolha o período no calendário.</p>
+                <Calendar
+                  mode="range"
+                  month={visibleMonth}
+                  onMonthChange={setVisibleMonth}
+                  classNames={{ caption: "hidden" }}
+                  selected={selectedRange}
+                  onSelect={(range) => onChange(range?.from ? toDateInput(range.from) : "", range?.to ? toDateInput(range.to) : "")}
+                  numberOfMonths={1}
+                  disabled={{ after: endOfDay(new Date()) }}
+                  initialFocus
+                />
+              </>
+            )}
           </div>
         </div>
       </PopoverContent>
